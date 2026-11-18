@@ -1,0 +1,17 @@
+#!/bin/bash
+# hostcmd (complete): run one command inside a lab host, from a normal terminal.
+#   hostcmd eng1 nc -z -w2 10.0.50.20 80
+#   hostcmd guest1 curl -m 3 http://10.0.50.20
+# Works like Mininet's "m" helper: it finds the host's shell process and runs the command
+# in that host's network namespace with mnexec.
+if [ $# -lt 2 ]; then echo "usage: hostcmd <host> <command...>"; exit 2; fi
+HOST="$1"; shift
+PID=$(pgrep -f "^bash .*mininet:${HOST}\$" | head -n1)
+if [ -z "$PID" ]; then
+  PID=$(ps ax -o pid=,args= | awk -v h="mininet:${HOST}" '$NF==h && /bash/ && !/mnexec/ {print $1; exit}')
+fi
+if [ -z "$PID" ]; then
+  echo "hostcmd: host '$HOST' not found. Is the lab running (sudo python3 topology.py)?" >&2
+  exit 3
+fi
+if [ "$(id -u)" -eq 0 ]; then exec mnexec -a "$PID" "$@"; else exec sudo mnexec -a "$PID" "$@"; fi

@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GBA 6270 network policy",
+  "description": "Structure of every policy file. validate_policy.py checks this structure first, then the business and safety rules that a schema cannot express.",
+  "type": "object",
+  "required": ["version", "description", "default_inter_group_action", "allow_intra_group", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "pattern": "^policy-v[0-9]+$", "description": "Matches the Git tag, for example policy-v1"},
+    "description": {"type": "string", "minLength": 1},
+    "default_inter_group_action": {"enum": ["deny", "allow"], "description": "deny = block between groups unless a rule allows it; allow is used only by v0_allow_all.json"},
+    "allow_intra_group": {"type": "boolean", "description": "true = hosts in the same group may talk to each other"},
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "protocol", "action", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+          "src": {"type": "string", "description": "Source group name"},
+          "src_ip": {"type": "string", "description": "Source host IPv4 address (use src or src_ip, not both)"},
+          "dst": {"type": "string", "description": "Destination group name"},
+          "dst_ip": {"type": "string", "description": "Destination host IPv4 address (use dst or dst_ip, not both)"},
+          "protocol": {"enum": ["tcp", "udp", "icmp", "any"]},
+          "dst_port": {"type": "integer", "description": "Required for tcp and udp; not allowed for icmp and any"},
+          "action": {"enum": ["allow", "deny"]},
+          "queue": {"enum": [0, 1], "description": "Optional. 1 = priority queue on the s1 uplink when QoS is turned on (apply_policy.py --qos on)"},
+          "reason": {"type": "string", "minLength": 1, "description": "The business reason for this rule"}
+        },
+        "oneOf": [{"required": ["src"]}, {"required": ["src_ip"]}],
+        "allOf": [{"oneOf": [{"required": ["dst"]}, {"required": ["dst_ip"]}]}]
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": "policy-v0",
+  "description": "Connectivity check only: every host may reach every other host. Use it to confirm the lab works. Never use it as the QoS baseline.",
+  "default_inter_group_action": "allow",
+  "allow_intra_group": true,
+  "rules": [
+    {"id": "QOS-BULK", "src": "engineering", "dst_ip": "10.0.50.20", "protocol": "tcp",
+     "dst_port": 5201, "action": "allow", "reason": "Supplied QoS rule; do not change"}
+  ]
+}

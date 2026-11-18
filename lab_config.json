@@ -1,0 +1,28 @@
+{
+  "_comment": "Supplied lab design. Do not add groups or change addresses. Each group is a /24 address block used for policy matching; all hosts share one Layer-2 network with a /16 mask.",
+  "controller": {"rest_url": "http://127.0.0.1:8080", "openflow_port": 6653},
+  "switches": {"s1": {"dpid": 1, "role": "access"}, "s2": {"dpid": 2, "role": "services"}},
+  "groups": {
+    "engineering": {"cidr": "10.0.10.0/24", "switch": "s1"},
+    "iot":         {"cidr": "10.0.20.0/24", "switch": "s1"},
+    "management":  {"cidr": "10.0.30.0/24", "switch": "s1"},
+    "guest":       {"cidr": "10.0.40.0/24", "switch": "s1"},
+    "services":    {"cidr": "10.0.50.0/24", "switch": "s2"}
+  },
+  "hosts": {
+    "eng1":      {"ip": "10.0.10.11", "group": "engineering", "switch": "s1"},
+    "eng2":      {"ip": "10.0.10.12", "group": "engineering", "switch": "s1"},
+    "iot1":      {"ip": "10.0.20.21", "group": "iot",         "switch": "s1"},
+    "iot2":      {"ip": "10.0.20.22", "group": "iot",         "switch": "s1"},
+    "mgmt1":     {"ip": "10.0.30.31", "group": "management",  "switch": "s1"},
+    "guest1":    {"ip": "10.0.40.41", "group": "guest",       "switch": "s1"},
+    "collector": {"ip": "10.0.50.10", "group": "services",    "switch": "s2", "services": "UDP 5005 telemetry collector"},
+    "app1":      {"ip": "10.0.50.20", "group": "services",    "switch": "s2", "services": "TCP 80 web, TCP 22 SSH-style listener, TCP 5201 iperf3"},
+    "mon1":      {"ip": null,         "group": "services",    "switch": "s2", "services": "Mirror destination for the software traffic monitor"}
+  },
+  "qos": {"uplink_max_bps": 10000000, "queue0": "default (all traffic)", "queue1": "priority queue, min 3 Mbps"},
+  "qos_bulk_rule": {
+    "id": "QOS-BULK", "src": "engineering", "dst_ip": "10.0.50.20", "protocol": "tcp",
+    "dst_port": 5201, "action": "allow", "reason": "Supplied QoS rule; do not change"
+  }
+}

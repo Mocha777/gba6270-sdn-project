@@ -1,0 +1,16 @@
+{
+  "version": "policy-v1",
+  "description": "Example only (from the project instructions). Copy it to policies/policy.json and replace it with your own access matrix.",
+  "default_inter_group_action": "deny",
+  "allow_intra_group": true,
+  "rules": [
+    {"id": "QOS-BULK", "src": "engineering", "dst_ip": "10.0.50.20", "protocol": "tcp",
+     "dst_port": 5201, "action": "allow", "reason": "Supplied QoS rule; do not change"},
+    {"id": "R1", "src": "iot", "dst_ip": "10.0.50.10", "protocol": "udp",
+     "dst_port": 5005, "action": "allow", "queue": 1, "reason": "Sensor telemetry to collector"},
+    {"id": "R2", "src": "management", "dst": "services", "protocol": "tcp",
+     "dst_port": 22, "action": "allow", "reason": "Administrative SSH"},
+    {"id": "R3", "src": "engineering", "dst_ip": "10.0.50.20", "protocol": "tcp",
+     "dst_port": 80, "action": "allow", "reason": "Internal engineering application"}
+  ]
+}

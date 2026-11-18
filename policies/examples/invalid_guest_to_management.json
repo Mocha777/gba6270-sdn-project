@@ -1,0 +1,12 @@
+{
+  "version": "policy-v9",
+  "description": "Deliberately INVALID: lets Guest Wi-Fi reach the Management network. Your validator must reject this file.",
+  "default_inter_group_action": "deny",
+  "allow_intra_group": true,
+  "rules": [
+    {"id": "QOS-BULK", "src": "engineering", "dst_ip": "10.0.50.20", "protocol": "tcp",
+     "dst_port": 5201, "action": "allow", "reason": "Supplied QoS rule; do not change"},
+    {"id": "BAD1", "src": "guest", "dst": "management", "protocol": "tcp",
+     "dst_port": 22, "action": "allow", "reason": "Unsafe example"}
+  ]
+}
