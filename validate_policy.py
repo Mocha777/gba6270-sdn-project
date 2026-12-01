@@ -40,62 +40,168 @@ def endpoints(rule):
 # Until you finish them, the validator accepts almost anything, so finish these first.
 
 def check_groups(policy, config):
-    """Every src/dst group name must be one of the five lab groups in config["groups"].
-    Example error: "rule R4: unknown group 'robots' in src"."""
+    """Every src/dst group name must be one of the five lab groups in config["groups"]."""
     errors = []
-    # TODO: loop over policy["rules"]; for the keys "src" and "dst" (when present),
-    #       add an error if the name is not in config["groups"].
+    valid_groups = set(config["groups"].keys())
+
+    for rule in policy["rules"]:
+        rule_id = rule.get("id", "(missing id)")
+
+        for side in ("src", "dst"):
+            if side in rule and rule[side] not in valid_groups:
+                errors.append(
+                    "rule %s: unknown group %r in %s"
+                    % (rule_id, rule[side], side)
+                )
+
     return errors
 
 
 def check_addresses(policy, config):
-    """src_ip/dst_ip must be valid IPv4 addresses of lab hosts.
-    Hint: ipaddress.IPv4Address(text) raises ValueError for a bad address;
-          host_of_ip(config, ip) returns None if no lab host has that address."""
+    """src_ip/dst_ip must be valid IPv4 addresses of lab hosts."""
     errors = []
-    # TODO
+
+    for rule in policy["rules"]:
+        rule_id = rule.get("id", "(missing id)")
+
+        for side in ("src_ip", "dst_ip"):
+            if side not in rule:
+                continue
+
+            ip_text = rule[side]
+
+            try:
+                ipaddress.IPv4Address(ip_text)
+            except (ValueError, TypeError):
+                errors.append(
+                    "rule %s: invalid IPv4 address %r in %s"
+                    % (rule_id, ip_text, side)
+                )
+                continue
+
+            if host_of_ip(config, ip_text) is None:
+                errors.append(
+                    "rule %s: IP %s in %s is not a known lab host"
+                    % (rule_id, ip_text, side)
+                )
+
     return errors
 
 
 def check_ports(policy):
     """tcp and udp rules need dst_port from 1 to 65535; icmp and any rules must not have one."""
     errors = []
-    # TODO
+
+    for rule in policy["rules"]:
+        rule_id = rule.get("id", "(missing id)")
+        protocol = rule.get("protocol")
+        port = rule.get("dst_port")
+
+        if protocol in ("tcp", "udp"):
+            if port is None:
+                errors.append(
+                    "rule %s: %s requires dst_port"
+                    % (rule_id, protocol)
+                )
+            elif (
+                isinstance(port, bool)
+                or not isinstance(port, int)
+                or not 1 <= port <= 65535
+            ):
+                errors.append(
+                    "rule %s: dst_port must be an integer from 1 to 65535"
+                    % rule_id
+                )
+
+        elif protocol in ("icmp", "any") and "dst_port" in rule:
+            errors.append(
+                "rule %s: %s must not have dst_port"
+                % (rule_id, protocol)
+            )
+
     return errors
 
 
 def check_duplicate_ids(policy):
-    """Two rules must never share an id (rollback and evidence depend on unique ids)."""
+    """Two rules must never share an id."""
     errors = []
-    # TODO: keep a set of ids you have already seen.
+    seen = set()
+
+    for rule in policy["rules"]:
+        rule_id = rule.get("id")
+
+        if rule_id in seen:
+            errors.append(
+                "duplicate rule id %r" % rule_id
+            )
+        else:
+            seen.add(rule_id)
+
     return errors
 
 
 def check_qos_bulk(policy, config):
-    """The supplied QOS-BULK rule must be present and exactly equal to config["qos_bulk_rule"].
-    Hint: two Python dicts compare equal with == when they hold the same keys and values."""
+    """The supplied QOS-BULK rule must be present and exactly equal to the lab configuration."""
     errors = []
-    # TODO
+    expected = config.get("qos_bulk_rule")
+
+    matches = [
+        rule for rule in policy["rules"]
+        if rule.get("id") == "QOS-BULK"
+    ]
+
+    if not matches:
+        errors.append("required QOS-BULK rule is missing")
+    elif expected is None or matches[0] != expected:
+        errors.append(
+            "QOS-BULK rule is missing or has been changed"
+        )
+
     return errors
 
 
 def covers(rule, side, group, config):
-    """Supplied helper. True if the rule's source (side="src") or destination (side="dst")
-    is the given group, either by group name or by a host address inside that group."""
+    """True if the rule side refers to the given group."""
     if side in rule:
         return rule[side] == group
+
     ip = rule.get(side + "_ip")
     return ip is not None and group_of_ip(config, ip) == group
 
 
 def check_guest_to_management(policy, config):
-    """SAFETY CHECK: no allow rule may let Guest reach Management.
-    Also: default_inter_group_action "allow" is accepted only in policy-v0 (the connectivity check).
-    Hint: use covers(rule, "src", "guest", config) and covers(rule, "dst", "management", config)."""
+    """Prevent Guest from reaching Management and restrict default allow to policy-v0."""
     errors = []
-    # TODO
-    return errors
 
+    if (
+        policy.get("default_inter_group_action") == "allow"
+        and policy.get("version") != "policy-v0"
+    ):
+        errors.append(
+            "default_inter_group_action 'allow' is only permitted in policy-v0"
+        )
+
+    for rule in policy["rules"]:
+        if rule.get("action") != "allow":
+            continue
+
+        rule_id = rule.get("id", "(missing id)")
+
+        try:
+            guest_to_management = (
+                covers(rule, "src", "guest", config)
+                and covers(rule, "dst", "management", config)
+            )
+        except (ValueError, TypeError):
+            guest_to_management = False
+
+        if guest_to_management:
+            errors.append(
+                "rule %s: Guest must not be allowed to reach Management"
+                % rule_id
+            )
+
+    return errors
 
 def check_conflicts(policy):
     """OPTIONAL extra check you may add and describe as a security control, for example:

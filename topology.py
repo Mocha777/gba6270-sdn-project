@@ -83,7 +83,7 @@ def main():
     if os.geteuid() != 0:
         sys.exit("Run with sudo: sudo python3 topology.py")
     setLogLevel("info")
-    sh("mn -c >/dev/null 2>&1")
+   # sh("mn -c >/dev/null 2>&1")
 
     net, cfg, hosts, sw, uplink = build(args)
     net.start()

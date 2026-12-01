@@ -154,30 +154,60 @@ def qos_actions(state):
 
 # ---------------------------------------------------------------- team work: rule translation (TODO)
 def translate_rule(rule, config):
-    """Return a list of flows for one JSON rule.
+    """Return a list of OpenFlow flows for one JSON rule."""
 
-    Each flow is a dict in the Ryu REST format, for example:
-        {"priority": 300,
-         "match": {"eth_type": 0x0800, "ipv4_src": "10.0.20.0/255.255.255.0",
-                   "ipv4_dst": "10.0.50.10", "ip_proto": 17, "udp_dst": 5005},
-         "actions": NORMAL,
-         "rule_id": "R1"}
+    src = address(rule, "src", config)
+    dst = address(rule, "dst", config)
+    protocol = rule["protocol"]
 
-    What to build:
-      1. match: eth_type 0x0800 (IPv4), ipv4_src and ipv4_dst from address(rule, "src"/"dst", config),
-         ip_proto from IP_PROTO (tcp 6, udp 17, icmp 1; leave it out for "any"),
-         and tcp_dst or udp_dst = rule["dst_port"] for tcp and udp.
-      2. allow rules: priority 300, actions NORMAL.
-         deny rules: priority 350, actions DROP (an explicit deny beats any allow).
-      3. REVERSE rule for every allow rule (rule_id + "-reply"): source and destination swapped,
-         and the service port as tcp_src / udp_src. Flow rules are stateless: without it,
-         the server's replies are dropped by the default deny.
-    The QoS priority queue is added later by build_all(); you do not handle "queue" here.
-    """
-    flows = []
-    # TODO
+    match = {
+        "eth_type": 0x0800,
+        "ipv4_src": src,
+        "ipv4_dst": dst,
+    }
+
+    if protocol != "any":
+        match["ip_proto"] = IP_PROTO[protocol]
+
+        if protocol in ("tcp", "udp"):
+            match[protocol + "_dst"] = rule["dst_port"]
+
+    if rule["action"] == "allow":
+        priority = 300
+        actions = NORMAL
+    else:
+        priority = 350
+        actions = DROP
+
+    flows = [
+        {
+            "priority": priority,
+            "match": match,
+            "actions": actions,
+            "rule_id": rule["id"],
+        }
+    ]
+
+    # OpenFlow rules are stateless, so allow rules need a reply rule.
+    if rule["action"] == "allow":
+        reply_match = dict(match)
+        reply_match["ipv4_src"] = match["ipv4_dst"]
+        reply_match["ipv4_dst"] = match["ipv4_src"]
+
+        if protocol in ("tcp", "udp"):
+            reply_match.pop(protocol + "_dst", None)
+            reply_match[protocol + "_src"] = rule["dst_port"]
+
+        flows.append(
+            {
+                "priority": 300,
+                "match": reply_match,
+                "actions": NORMAL,
+                "rule_id": rule["id"] + "-reply",
+            }
+        )
+
     return flows
-
 
 # ---------------------------------------------------------------- driver (supplied)
 def build_all(policy, config, state, qos_on):

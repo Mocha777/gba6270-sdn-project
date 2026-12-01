@@ -78,10 +78,83 @@ def flow_tables():
 #   expect=False -> the traffic must be BLOCKED
 # Helpers: tcp(src, ip, port)  http(src, ip)  ping(src, ip)  udp(src, ip, port)
 TESTS = [
-    # Example (works with the example policy R3):
-    ("R3+", "eng1 loads the app1 web page (TCP 80)",   True,  lambda: http("eng1", "10.0.50.20")),
-    ("R3-", "guest1 cannot load the app1 web page",    False, lambda: http("guest1", "10.0.50.20")),
-    # TODO: add your own tests here.
+    # Engineering -> app1 TCP/80
+    (
+        "ENG-WEB+",
+        "eng1 loads the app1 web page",
+        True,
+        lambda: http("eng1", "10.0.50.20")
+    ),
+    (
+        "ENG-WEB-",
+        "iot1 cannot load the app1 web page",
+        False,
+        lambda: http("iot1", "10.0.50.20")
+    ),
+
+    # Required QOS-BULK rule: Engineering -> app1 TCP/5201
+    (
+        "QOS-BULK+",
+        "eng1 reaches app1 iperf3 port 5201",
+        True,
+        lambda: tcp("eng1", "10.0.50.20", 5201)
+    ),
+    (
+        "QOS-BULK-",
+        "guest1 cannot reach app1 iperf3 port 5201",
+        False,
+        lambda: tcp("guest1", "10.0.50.20", 5201)
+    ),
+
+    # Management -> app1 TCP/22
+    (
+        "MGMT-SSH+",
+        "mgmt1 reaches the app1 SSH-style listener",
+        True,
+        lambda: tcp("mgmt1", "10.0.50.20", 22)
+    ),
+    (
+        "MGMT-SSH-",
+        "eng1 cannot reach the app1 SSH-style listener",
+        False,
+        lambda: tcp("eng1", "10.0.50.20", 22)
+    ),
+
+    # IoT -> collector UDP/5005
+    (
+        "IOT-COL+",
+        "iot1 sends a UDP telemetry packet to collector",
+        True,
+        lambda: udp("iot1", "10.0.50.10", 5005)
+    ),
+    (
+        "IOT-COL-",
+        "eng1 cannot send UDP telemetry to collector",
+        False,
+        lambda: udp("eng1", "10.0.50.10", 5005)
+    ),
+
+    # Guest -> app1 TCP/80
+    (
+        "GUEST-WEB+",
+        "guest1 loads the app1 web page",
+        True,
+        lambda: http("guest1", "10.0.50.20")
+    ),
+    (
+        "GUEST-SSH-",
+        "guest1 cannot reach the app1 SSH-style listener",
+        False,
+        lambda: tcp("guest1", "10.0.50.20", 22)
+    ),
+
+    # Mandatory security control: Guest -> Management must be blocked
+    (
+        "GUEST-MGMT-",
+        "guest1 cannot ping mgmt1",
+        False,
+        lambda: ping("guest1", "10.0.30.31")
+    ),
 ]
 
 # Tests that apply only to one policy version, for example a rule added in policy-v2:
