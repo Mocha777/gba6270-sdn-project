@@ -1,0 +1,63 @@
+{
+  "version": "policy-v2",
+  "description":"Improvement from policy-v1",
+  "default_inter_group_action": "deny",
+  "allow_intra_group": true,
+  "rules": [
+    {
+      "id": "QOS-BULK",
+      "src": "engineering",
+      "dst_ip": "10.0.50.20",
+      "protocol": "tcp",
+      "dst_port": 5201,
+      "action": "allow",
+      "reason": "Supplied QoS rule; do not change"
+    },
+    {
+      "id": "R-MGMT-APP-WEB",
+      "src": "management",
+      "dst_ip": "10.0.50.20",
+      "protocol": "tcp",
+      "dst_port": 80,
+      "action": "allow",
+      "reason": "Management access to the application web interface"
+    },
+    {
+      "id": "R-IOT-COLLECTOR",
+      "src": "iot",
+      "dst_ip": "10.0.50.10",
+      "protocol": "udp",
+      "dst_port": 5005,
+      "queue": 1,
+      "action": "allow",
+      "reason": "IoT passes data to collector"
+    },
+    {
+      "id": "R-ENG-APP-WEB",
+      "src": "engineering",
+      "dst_ip": "10.0.50.20",
+      "protocol": "tcp",
+      "dst_port": 80,
+      "action": "allow",
+      "reason": "Web access"
+    },
+    {
+      "id": "R-MGMT-APP-SSH",
+      "src": "management",
+      "dst_ip": "10.0.50.20",
+      "protocol": "tcp",
+      "dst_port": 22,
+      "action": "allow",
+      "reason": "Management access"
+    },
+    {
+      "id": "R-GUEST-APP-WEB",
+      "src": "guest",
+      "dst_ip": "10.0.50.20",
+      "protocol": "tcp",
+      "dst_port": 80,
+      "action": "allow",
+      "reason": "Guest web access"
+    }
+  ]
+}
