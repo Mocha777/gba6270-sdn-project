@@ -159,7 +159,31 @@ TESTS = [
 
 # Tests that apply only to one policy version, for example a rule added in policy-v2:
 VERSION_TESTS = {
-    # "policy-v2": [("V2+", "eng1 reaches app1 SSH (new in v2)", True, lambda: tcp("eng1", "10.0.50.20", 22))],
+    # Before policy-v2, Management should not reach the app1 web service.
+    "policy-v1": [
+        (
+            "MGMT-WEB-v1-",
+            "mgmt1 cannot load the app1 web page before policy-v2",
+            False,
+            lambda: http("mgmt1", "10.0.50.20")
+        ),
+    ],
+
+    # policy-v2 adds Management -> app1 TCP/80.
+    "policy-v2": [
+        (
+            "MGMT-WEB-v2+",
+            "mgmt1 loads the app1 web page in policy-v2",
+            True,
+            lambda: http("mgmt1", "10.0.50.20")
+        ),
+        (
+            "MGMT-WEB-v2-",
+            "mgmt1 cannot reach the app1 iperf3 port",
+            False,
+            lambda: tcp("mgmt1", "10.0.50.20", 5201)
+        ),
+    ],
 }
 
 # Connectivity check for policy-v0 (allow-all). Complete; you can keep it as it is.
