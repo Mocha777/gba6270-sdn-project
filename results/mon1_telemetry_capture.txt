@@ -1,0 +1,15 @@
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on mon1-eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:58:47.589063 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:47.788968 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:47.989325 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 77
+12:58:48.189306 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:48.388848 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:48.589198 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:48.789275 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 77
+12:58:48.989244 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:49.188865 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+12:58:49.389099 IP 10.0.20.21.53308 > 10.0.50.10.5005: UDP, length 78
+10 packets captured
+11 packets received by filter
+0 packets dropped by kernel

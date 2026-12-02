@@ -204,11 +204,30 @@ def check_guest_to_management(policy, config):
     return errors
 
 def check_conflicts(policy):
-    """OPTIONAL extra check you may add and describe as a security control, for example:
-    two rules that match the same traffic but have different actions."""
-    return []
+    """Security Control: Detect contradictory or duplicat traffic rules that
+    match the exact same source, destination, protocol, and port with
+    opposing actions"""
+    errors = []
+    seen_rules = {}
 
+    for rule in policy["rules"]:
+        rule_id = rule.get("id", "(missing_id)")
+        src_ep, dst_ep = endpoints(rule)
+        traffic_key = (src_ep, dst_ep, rule.get("protocol"), rule.get("dst_port"))
+        action = rule.get("action")
 
+        if traffic_key in seen_rules:
+            prev_id, prev_action = seen_rules[traffic_key]
+            if prev_action != action:
+                errors.append(
+                        "rule %s: conflicts with the rule %s (same traffic %s -> %s, proto=%s, port=%s, has both %r and %r)"
+                        % (rule_id, prev_id, src_ep, dst_ep, rule.get("protocol"), rule.get("dst_port"), prev_action, action)
+                        )
+        else:
+            seen_rules[traffic_key] = (rule_id, action)
+
+    return errors
+    
 # ---------------------------------------------------------------- driver (supplied)
 def validate(policy):
     config = load_config()

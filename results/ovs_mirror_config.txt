@@ -1,0 +1,11 @@
+_uuid               : 8e0633a0-84f5-42bc-a5f3-9dbe827e74f8
+external_ids        : {}
+name                : mon
+output_port         : 51252cb9-c2f2-453a-b3e8-765eed184a86
+output_vlan         : []
+select_all          : true
+select_dst_port     : []
+select_src_port     : []
+select_vlan         : []
+snaplen             : []
+statistics          : {tx_bytes=7148, tx_packets=88}

@@ -1,0 +1,2 @@
+INVALID: policies/examples/invalid_guest_to_management.json (1 problem)
+  - rule BAD1: Guest must not be allowed to reach Management
