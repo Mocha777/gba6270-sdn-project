@@ -11,7 +11,18 @@ if [ -z "$TAG" ]; then echo "usage: ./rollback.sh <git-tag> [apply options]"; gi
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "No Git tag '$TAG'. Tags: $(git tag -l 'policy-v*' | tr '\n' ' ')"; exit 2; }
 mkdir -p logs
 FILE="logs/rollback_${TAG}.json"
-git show "$TAG:policies/policy.json" > "$FILE"
+
+POLICY_PATH="policies/policy.json"
+if ! git cat-file -e "$TAG:$POLICY_PATH" 2>/dev/null; then
+  POLICY_PATH="policies/${TAG}.json"
+fi
+
+git cat-file -e "$TAG:$POLICY_PATH" 2>/dev/null || {
+  echo "No policy file found in tag '$TAG'"
+  exit 2
+}
+
+git show "$TAG:$POLICY_PATH" > "$FILE"
 echo "== 1/3 validate $TAG"
 python3 validate_policy.py "$FILE"
 echo "== 2/3 apply $TAG"
